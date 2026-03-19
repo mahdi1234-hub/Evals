@@ -54,6 +54,9 @@ export function ChatInput({ onSend, isLoading }: ChatInputProps) {
   const [message, setMessage] = useState("");
   const [pendingFiles, setPendingFiles] = useState<PendingFile[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const messageRef = useRef(message);
+  messageRef.current = message;
 
   const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles = Array.from(e.target.files || []);
@@ -93,27 +96,34 @@ export function ChatInput({ onSend, isLoading }: ChatInputProps) {
   }, []);
 
   const handleSend = useCallback(() => {
-    if ((!message.trim() && pendingFiles.length === 0) || isLoading) return;
+    // Read directly from the ref to avoid stale closure issues,
+    // and also check the DOM textarea value as a fallback
+    let currentMessage = messageRef.current;
+    if (!currentMessage.trim() && textareaRef.current) {
+      currentMessage = textareaRef.current.value;
+    }
+
+    if ((!currentMessage.trim() && pendingFiles.length === 0) || isLoading) return;
 
     const files = pendingFiles.map((pf) => pf.file);
-    onSend(message, files);
+    onSend(currentMessage, files);
     setMessage("");
+    if (textareaRef.current) {
+      textareaRef.current.value = "";
+    }
     // Clean up previews
     pendingFiles.forEach((pf) => {
       if (pf.preview) URL.revokeObjectURL(pf.preview);
     });
     setPendingFiles([]);
-  }, [message, pendingFiles, isLoading, onSend]);
+  }, [pendingFiles, isLoading, onSend]);
 
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        handleSend();
-      }
-    },
-    [handleSend]
-  );
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  };
 
   return (
     <div className="border-t bg-background px-4 py-3">
@@ -134,6 +144,7 @@ export function ChatInput({ onSend, isLoading }: ChatInputProps) {
       <div className="relative flex items-end gap-2">
         <div className="flex-1 relative">
           <Textarea
+            ref={textareaRef}
             placeholder="Ask anything"
             value={message}
             onChange={(e) => setMessage(e.target.value)}
@@ -144,9 +155,10 @@ export function ChatInput({ onSend, isLoading }: ChatInputProps) {
           />
         </div>
         <Button
+          type="button"
           size="icon"
           onClick={handleSend}
-          disabled={(!message.trim() && pendingFiles.length === 0) || isLoading}
+          disabled={isLoading}
           className="h-10 w-10 rounded-xl shrink-0"
         >
           {isLoading ? (
