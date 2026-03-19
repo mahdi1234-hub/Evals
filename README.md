@@ -1,33 +1,70 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Multimodal AI Chat with Agent Tracing
+
+A Next.js multimodal AI chat application powered by **Groq AI** (Llama 4 Scout) with **RAG** (Retrieval-Augmented Generation) via **Pinecone**, and full **AI agent tracing and observability** via [JudgmentLabs.ai](https://judgmentlabs.ai).
+
+## Features
+
+- **Multimodal Chat**: Supports PDF, Word documents, images, and video uploads
+- **RAG Pipeline**: Documents are chunked, embedded, and stored in Pinecone for context-aware responses
+- **Vision Support**: Image and video analysis using Llama 4 Scout vision model via Groq
+- **AI Agent Tracing & Observability**: Every conversation input/output, LLM call, RAG retrieval, and tool invocation is traced via [JudgmentLabs](https://docs.judgmentlabs.ai/documentation) using the `judgeval` SDK
+  - View all conversation history on the Judgment platform
+  - Track LLM metadata (model, provider, token usage)
+  - Session-based trace grouping
+  - Nested span tracing for RAG retrieval, document storage, and LLM calls
+
+## Tech Stack
+
+- **Framework**: Next.js 14 (App Router)
+- **LLM**: Groq AI (OpenAI-compatible, Llama 4 Scout)
+- **Vector DB**: Pinecone
+- **Observability**: JudgmentLabs / `judgeval` (OpenTelemetry-based)
+- **UI**: Tailwind CSS, Radix UI, shadcn/ui
 
 ## Getting Started
 
-First, run the development server:
+### 1. Install dependencies
+
+```bash
+npm install
+```
+
+### 2. Set up environment variables
+
+Copy `.env.example` to `.env.local` and fill in your credentials:
+
+```bash
+cp .env.example .env.local
+```
+
+Required variables:
+
+```env
+GROQ_API_KEY=your_groq_api_key
+PINECONE_API_KEY=your_pinecone_api_key
+PINECONE_INDEX_NAME=rag-knowledge-base
+JUDGMENT_API_KEY=your_judgment_api_key
+JUDGMENT_ORG_ID=your_judgment_org_id
+```
+
+### 3. Run the development server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) with your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## AI Agent Tracing
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+This project integrates [JudgmentLabs](https://judgmentlabs.ai) for full observability of the AI agent. Every chat request traces:
 
-## Learn More
+1. **`handleChatRequest`** (function span) - The top-level conversation handler with input/output recording
+2. **`getRelevantContext`** (tool span) - RAG context retrieval from Pinecone
+3. **`storeDocumentInPinecone`** (tool span) - Document embedding and storage
+4. **`callGroqLLM`** (LLM span) - The Groq AI LLM call with model metadata
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+All traces are viewable in the [Judgment Platform](https://app.judgmentlabs.ai) with session grouping, conversation history, and LLM performance metrics.
 
 ## Deploy on Vercel
 
